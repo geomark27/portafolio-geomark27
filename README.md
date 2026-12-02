@@ -4,11 +4,13 @@ Professional portfolio website built with Next.js 16, TypeScript, and GitHub API
 
 ## Features
 
-- 🎨 Dark mode native design with terminal-inspired aesthetics
-- 🚀 Dynamic project showcase using GitHub API
-- 📱 Fully responsive design
-- ⚡ Optimized performance with Next.js 16
-- 🎯 SEO optimized
+- "Terminal OS" design: dark, minimal, monospace
+- Working command bar: press `/`, then `projects`, `career`, `contact`, a project name (`draco`) or `theme amber|green|mono`
+- Project browser (list + detail) with live GitHub stars and latest release tag
+- Three accent themes, saved in the browser
+- English / Spanish: `en · es` selector or `lang es`. First visit follows the browser language; the choice is kept in the `lang` cookie. UI copy lives in `lib/i18n.ts`, project copy in `lib/packages.ts` (`es` field)
+- Profile and experience editable from `/admin` (Supabase)
+- Responsive down to phone width
 
 ## Tech Stack
 
@@ -70,10 +72,9 @@ Update the GitHub username in `.env.local`:
 ### Personal Information
 
 Update the following files with your information:
-- `components/Hero.tsx`: Name, title, and tagline
-- `components/About.tsx`: Professional background and experience
-- `components/Skills.tsx`: Technical skills and expertise
-- `lib/config.ts`: Contact information, social links, and footer text
+- `lib/packages.ts`: Projects shown in `ls ~/projects` (order, summary, command, tags)
+- `components/terminal/Hero.tsx`: Tagline and the `fetch --profile` panel
+- `lib/content.ts` / `lib/profile.ts`: Fallback profile and experience used when Supabase is not configured
 
 ### Admin Panel with Supabase
 
@@ -84,6 +85,7 @@ The project includes a protected `/admin` panel for editing the profile and prof
 3. Open the Supabase **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql).
 4. Create your administrator account in **Authentication → Users → Add user**.
 5. Start the project and open [http://localhost:3000/admin](http://localhost:3000/admin).
+6. Existing databases: run [`supabase/migrations/006_spanish_fields.sql`](supabase/migrations/006_spanish_fields.sql) to add the optional Spanish fields (headline, availability, role and highlights). Empty Spanish fields show the English text.
 
 The public site uses local CV content as a fallback until Supabase is configured. The database is protected with Row Level Security: public visitors can read published content, while only authenticated users can manage it.
 
@@ -107,18 +109,23 @@ This project can be deployed to:
 ```
 portafolio-geomark27/
 ├── app/
-│   ├── layout.tsx          # Root layout
+│   ├── layout.tsx          # Root layout, fonts, accent theme boot
 │   ├── page.tsx            # Home page
-│   └── globals.css         # Global styles & design system
-├── components/
-│   ├── Hero.tsx            # Hero section
-│   ├── About.tsx           # About section
-│   ├── Skills.tsx          # Skills section
-│   ├── Projects.tsx        # Projects with GitHub API
-│   └── Contact.tsx         # Contact section
+│   ├── globals.css         # Palette and shared styles
+│   └── admin/              # Supabase admin panel
+├── components/terminal/
+│   ├── TopBar.tsx          # Header + command bar
+│   ├── Hero.tsx            # whoami + fetch --profile
+│   ├── Projects.tsx        # ls ~/projects (server, live GitHub data)
+│   ├── PackageBrowser.tsx  # List/detail browser (client)
+│   ├── Career.tsx          # git log --career
+│   ├── Contact.tsx         # mail
+│   └── StatusBar.tsx       # Footer status line + theme switch
+├── contexts/ThemeContext.tsx  # amber / green / mono accent
 ├── lib/
-│   ├── github.ts           # GitHub API client
-│   └── types.ts            # TypeScript types
+│   ├── packages.ts         # Curated projects
+│   ├── github.ts           # Live stars and releases
+│   └── content.ts          # Profile and experience (Supabase + fallback)
 └── public/                 # Static assets
 ```
 
