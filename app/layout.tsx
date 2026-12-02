@@ -1,30 +1,58 @@
-import type { Metadata } from "next";
-import Providers from "@/components/Providers";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import { Inter, JetBrains_Mono } from 'next/font/google';
+import Providers from '@/components/Providers';
+import { themeBootScript } from '@/contexts/ThemeContext';
+import { getMessages } from '@/lib/i18n';
+import { getLocale } from '@/lib/i18n-server';
+import './globals.css';
 
-export const metadata: Metadata = {
-  title: "Marcos Ramos | Portfolio",
-  description: "Software Developer y AWS Solutions Architect con +3 años de experiencia diseñando sistemas distribuidos de alta demanda. Especializado en arquitecturas escalables para CRM, ERP y SaaS multitenant.",
-  keywords: ["Software Developer", "AWS Solutions Architect", "Distributed Systems", "Microservices", "Cloud Architecture", "Node.js", "Python", "DevOps"],
-  authors: [{ name: "Marcos Ramos" }],
-  openGraph: {
-    title: "Marcos Ramos",
-    description: "Especializado en arquitecturas escalables y sistemas distribuidos de alta demanda",
-    type: "website",
-  },
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '700', '800'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
+
+const sans = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const { meta } = getMessages(locale);
+
+  return {
+    title: meta.title,
+    description: meta.description,
+    keywords: ['Software Engineer', 'Backend', 'Developer tools', 'Distributed systems', 'Go', 'Rust', 'AWS', 'Kaelence'],
+    authors: [{ name: 'Marcos Ramos' }],
+    openGraph: {
+      title: meta.title,
+      description: meta.ogDescription,
+      type: 'website',
+      locale: locale === 'es' ? 'es_EC' : 'en_US',
+    },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: '#0E0F0D',
+  colorScheme: 'dark',
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+
   return (
-    <html lang="en">
+    <html lang={locale} data-accent="amber" className={`${mono.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body>
-        <Providers>
-          {children}
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

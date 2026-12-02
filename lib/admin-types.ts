@@ -27,6 +27,9 @@ export type SiteProfile = {
   hero_third_stat_value: string;
   hero_third_stat_label: string;
   hero_third_stat_icon: string;
+  /** Spanish versions (migration 006). Empty or missing → the English text is shown. */
+  headline_es?: string;
+  availability_text_es?: string;
 };
 
 export type HeroTechnology = {
@@ -44,4 +47,7 @@ export type ExperienceRecord = {
   highlights: string[];
   sort_order: number;
   is_pinned: boolean;
+  /** Spanish versions (migration 006). Empty or missing → the English text is shown. */
+  role_es?: string;
+  highlights_es?: string[];
 };

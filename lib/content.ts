@@ -1,5 +1,6 @@
 import { experience as fallbackExperience } from './profile';
 import type { ExperienceRecord, SiteProfile } from './admin-types';
+import type { Locale } from './i18n';
 import { isSupabaseConfigured } from './supabase/env';
 import { createSupabaseServerClient } from './supabase/server';
 
@@ -25,6 +26,7 @@ const fallbackProfile: SiteProfile = {
   hero_description: 'Backend developer specialized in high-performance architectures and I/O optimization for multitenant SaaS. Cloud-native solutions with AWS expertise.',
   hero_role: 'Software Developer & AWS Solutions Architect',
   availability_text: 'Available for work',
+  availability_text_es: 'Disponible para trabajar',
   is_available: true,
   hero_technologies: [
     { icon: '🐹', label: 'Go', title: 'Primary language for microservices' },
@@ -44,6 +46,7 @@ function fallbackExperiences(): ExperienceRecord[] {
     id: `${item.company}-${item.role}`,
     ...item,
     highlights: [...item.highlights],
+    highlights_es: [...item.highlights_es],
     sort_order: index,
     is_pinned: index === 0,
   }));
@@ -82,6 +85,9 @@ export async function getSiteProfile(): Promise<SiteProfile> {
       hero_third_stat_value: data.hero_third_stat_value || fallbackProfile.hero_third_stat_value,
       hero_third_stat_label: data.hero_third_stat_label || fallbackProfile.hero_third_stat_label,
       hero_third_stat_icon: data.hero_third_stat_icon || fallbackProfile.hero_third_stat_icon,
+      // Spanish text only comes from the database, so it never contradicts the English row.
+      headline_es: data.headline_es ?? '',
+      availability_text_es: data.availability_text_es ?? '',
     };
   } catch {
     return fallbackProfile;
@@ -104,4 +110,23 @@ export async function getExperiences(): Promise<ExperienceRecord[]> {
   }
 
   return fallbackExperiences();
+}
+
+/** Picks the Spanish fields when the locale is es and they are filled in. */
+export function localizeProfile(profile: SiteProfile, locale: Locale): SiteProfile {
+  if (locale !== 'es') return profile;
+  return {
+    ...profile,
+    headline: profile.headline_es?.trim() || profile.headline,
+    availability_text: profile.availability_text_es?.trim() || profile.availability_text,
+  };
+}
+
+export function localizeExperiences(experiences: ExperienceRecord[], locale: Locale): ExperienceRecord[] {
+  if (locale !== 'es') return experiences;
+  return experiences.map((item) => ({
+    ...item,
+    role: item.role_es?.trim() || item.role,
+    highlights: item.highlights_es?.length ? item.highlights_es : item.highlights,
+  }));
 }

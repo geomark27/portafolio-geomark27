@@ -1,90 +1,88 @@
-import { GitHubRepo, Project } from './types';
+import type { Locale } from './i18n';
+import { packages, type PackageView } from './packages';
+import type { GitHubRepo } from './types';
 
 const GITHUB_API_BASE = 'https://api.github.com';
+const REVALIDATE_SECONDS = 3600;
 
-/**
- * Fetches public repositories for a given GitHub username
- * @param username - GitHub username
- * @param token - Optional GitHub personal access token for higher rate limits
- * @returns Array of repositories
- */
-export async function fetchGitHubRepos(
-  username: string,
-  token?: string
-): Promise<GitHubRepo[]> {
+async function githubGet<T>(path: string): Promise<T | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
-    const headers: HeadersInit = {
-      'Accept': 'application/vnd.github.v3+json',
-    };
+    const headers: HeadersInit = { Accept: 'application/vnd.github+json' };
+    const token = process.env.GITHUB_TOKEN;
+    if (token) headers.Authorization = `Bearer ${token}`;
 
-    if (token) {
-      headers['Authorization'] = `token ${token}`;
-    }
-
-    const response = await fetch(
-      `${GITHUB_API_BASE}/users/${username}/repos?sort=updated&per_page=100`,
-      {
-        headers,
-        next: { revalidate: 3600 }, // Revalidate every hour
-        signal: controller.signal,
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
-    }
-
-    const repos: GitHubRepo[] = await response.json();
-    
-    // Filter out forks and prioritize repositories with the most public interest.
-    return repos
-      .filter(repo => !repo.fork)
-      .sort((a, b) => b.stargazers_count - a.stargazers_count);
+    const response = await fetch(`${GITHUB_API_BASE}${path}`, {
+      headers,
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
   } catch (error) {
-    console.error('Error fetching GitHub repos:', error);
-    return [];
+    console.error(`GitHub request failed: ${path}`, error);
+    return null;
   } finally {
     clearTimeout(timeout);
   }
 }
 
-/**
- * Transforms GitHub repository data into Project format
- * @param repos - Array of GitHub repositories
- * @param limit - Maximum number of projects to return
- * @returns Array of projects
- */
-export function transformReposToProjects(
-  repos: GitHubRepo[],
-  limit: number = 6
-): Project[] {
-  return repos.slice(0, limit).map(repo => ({
-    id: repo.id,
-    title: repo.name,
-    description: repo.description || 'No description available',
-    technologies: repo.topics.length > 0 ? repo.topics : [repo.language].filter(Boolean) as string[],
-    stars: repo.stargazers_count,
-    forks: repo.forks_count,
-    url: repo.html_url,
-    homepage: repo.homepage || undefined,
-    language: repo.language || undefined,
-  }));
+/** Public repositories of a user or organization, keyed by `owner/name` (lower case). */
+async function fetchStarsByOwner(owner: string): Promise<Map<string, number>> {
+  const repos = await githubGet<GitHubRepo[]>(`/users/${owner}/repos?per_page=100`);
+  const stars = new Map<string, number>();
+  for (const repo of repos ?? []) {
+    stars.set(repo.full_name.toLowerCase(), repo.stargazers_count);
+  }
+  return stars;
+}
+
+async function fetchLatestReleaseTag(repo: string): Promise<string | null> {
+  const release = await githubGet<{ tag_name?: string }>(`/repos/${repo}/releases/latest`);
+  return release?.tag_name ?? null;
 }
 
 /**
- * Fetches and transforms GitHub repositories into projects
- * @param username - GitHub username
- * @param limit - Maximum number of projects to return
- * @returns Array of projects
+ * Builds the project list for the page. Live data (stars, latest release) is
+ * best effort: if GitHub is unreachable the curated fallbacks are used.
  */
-export async function getProjects(
-  username: string,
-  limit: number = 6
-): Promise<Project[]> {
-  const token = process.env.GITHUB_TOKEN;
-  const repos = await fetchGitHubRepos(username, token);
-  return transformReposToProjects(repos, limit);
+export async function getPackages(locale: Locale = 'en'): Promise<PackageView[]> {
+  const publicPackages = packages.filter((pkg) => !pkg.isPrivate);
+  const owners = [...new Set(publicPackages.map((pkg) => pkg.repo.split('/')[0]))];
+  const releaseRepos = publicPackages.filter((pkg) => pkg.showRelease).map((pkg) => pkg.repo);
+
+  const [starMaps, releaseTags] = await Promise.all([
+    Promise.all(owners.map(fetchStarsByOwner)),
+    Promise.all(releaseRepos.map(fetchLatestReleaseTag)),
+  ]);
+
+  const stars = new Map<string, number>();
+  starMaps.forEach((map) => map.forEach((value, key) => stars.set(key, value)));
+  const releases = new Map(releaseRepos.map((repo, index) => [repo, releaseTags[index]]));
+
+  return packages.map((pkg) => {
+    const es = locale === 'es' ? pkg.es : undefined;
+    const liveStars = stars.get(pkg.repo.toLowerCase());
+    const tag = pkg.showRelease ? releases.get(pkg.repo) : null;
+    const fixedStatus = es?.status ?? pkg.status;
+
+    let status = fixedStatus ?? '';
+    if (tag) status = `${tag}${es?.releaseSuffix ?? pkg.showRelease?.suffix ?? ''}`;
+    else if (!fixedStatus) status = `★ ${liveStars ?? pkg.stars ?? 0}`;
+
+    return {
+      id: pkg.id,
+      name: pkg.name,
+      lang: pkg.lang,
+      status,
+      summary: es?.summary ?? pkg.summary,
+      cmdLabel: es?.cmdLabel ?? pkg.cmdLabel,
+      cmd: es?.cmd ?? pkg.cmd,
+      tags: es?.tags ?? pkg.tags,
+      url: pkg.isPrivate ? null : `https://github.com/${pkg.repo}`,
+      meta: pkg.repo,
+    };
+  });
 }

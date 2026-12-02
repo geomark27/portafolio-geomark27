@@ -29,6 +29,8 @@ create table if not exists public.site_profile (
   hero_third_stat_value text not null default '99%',
   hero_third_stat_label text not null default 'Client Satisfaction',
   hero_third_stat_icon text not null default '⭐',
+  headline_es text not null default '',
+  availability_text_es text not null default '',
   updated_at timestamptz not null default now()
 );
 
@@ -41,6 +43,8 @@ create table if not exists public.experiences (
   highlights text[] not null default '{}',
   sort_order integer not null default 0,
   is_pinned boolean not null default false,
+  role_es text not null default '',
+  highlights_es text[] not null default '{}',
   created_at timestamptz not null default now()
 );
 

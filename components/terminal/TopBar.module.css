@@ -1,0 +1,144 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.path {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.path:hover {
+  color: var(--text);
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.command {
+  position: relative;
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-input);
+}
+
+.command:focus-within {
+  border-color: var(--accent);
+}
+
+.slash {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
+.kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+  border: 1px solid var(--line-strong);
+  padding: 0 6px;
+}
+
+.message {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -1px;
+  right: -1px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--text-soft);
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+}
+
+.message:empty {
+  display: none;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+}
+
+.nav a {
+  padding: 10px 0;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--accent);
+}
+
+.locales {
+  display: flex;
+  align-items: center;
+  border-left: 1px solid var(--line-strong);
+  padding-left: 12px;
+}
+
+.locales[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.locale {
+  min-width: 36px;
+  min-height: 44px;
+  padding: 0 6px;
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.locale:hover {
+  color: var(--text);
+}
+
+.localeActive,
+.localeActive:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

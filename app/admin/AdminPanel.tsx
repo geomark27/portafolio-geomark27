@@ -60,15 +60,33 @@ function sortExperienceRecords(records: ExperienceRecord[]) {
   });
 }
 
-function experienceFromForm(form: FormData, fallbackPosition: number) {
+function linesFrom(value: FormDataEntryValue | null) {
+  return String(value || '').split('\n').map((item) => item.trim()).filter(Boolean);
+}
+
+/**
+ * Spanish fields are only sent when filled in, or when the row already has
+ * them: the admin keeps working on a database without migration 006.
+ */
+function spanishExperienceFields(form: FormData, current?: ExperienceRecord) {
+  const roleEs = String(form.get('role_es') || '').trim();
+  const highlightsEs = linesFrom(form.get('highlights_es'));
+  const fields: Pick<ExperienceRecord, 'role_es' | 'highlights_es'> = {};
+  if (roleEs || current?.role_es !== undefined) fields.role_es = roleEs;
+  if (highlightsEs.length > 0 || current?.highlights_es !== undefined) fields.highlights_es = highlightsEs;
+  return fields;
+}
+
+function experienceFromForm(form: FormData, fallbackPosition: number, current?: ExperienceRecord) {
   const requestedPosition = Number(form.get('position'));
 
   return {
+    ...spanishExperienceFields(form, current),
     role: String(form.get('role') || ''),
     company: String(form.get('company') || ''),
     period: String(form.get('period') || ''),
     location: String(form.get('location') || ''),
-    highlights: String(form.get('highlights') || '').split('\n').map((item) => item.trim()).filter(Boolean),
+    highlights: linesFrom(form.get('highlights')),
     sort_order: Number.isFinite(requestedPosition) && requestedPosition > 0
       ? requestedPosition - 1
       : fallbackPosition,
@@ -201,7 +219,7 @@ export default function AdminPanel({
     const current = experiences.find((item) => item.id === id);
     if (!current) return;
 
-    const record = experienceFromForm(new FormData(event.currentTarget), current.sort_order);
+    const record = experienceFromForm(new FormData(event.currentTarget), current.sort_order, current);
 
     if (record.is_pinned) {
       const { error: unpinError } = await supabase
@@ -323,6 +341,9 @@ export default function AdminPanel({
                 ))}
               </div>
               <div className={styles.formGrid}>
+                <label>Headline (Spanish, optional)<input value={profile.headline_es ?? ''} onChange={(event) => setProfile({ ...profile, headline_es: event.target.value })} placeholder="Empty: the English headline is shown" /></label>
+              </div>
+              <div className={styles.formGrid}>
                 <label>Years of experience<input type="number" min="0" value={profile.years_experience} onChange={(event) => setProfile({ ...profile, years_experience: Number(event.target.value) })} required /></label>
                 <label>Professional roles<input type="number" min="0" value={profile.professional_roles} onChange={(event) => setProfile({ ...profile, professional_roles: Number(event.target.value) })} required /></label>
                 <label>Certification / credential<input value={profile.certification} onChange={(event) => setProfile({ ...profile, certification: event.target.value })} required /></label>
@@ -353,6 +374,7 @@ export default function AdminPanel({
                 <label>Hero title<input value={profile.hero_title} onChange={(event) => setProfile({ ...profile, hero_title: event.target.value })} required /></label>
                 <label>Animated role<input value={profile.hero_role} onChange={(event) => setProfile({ ...profile, hero_role: event.target.value })} required /></label>
                 <label>Availability text<input value={profile.availability_text} onChange={(event) => setProfile({ ...profile, availability_text: event.target.value })} required /></label>
+                <label>Availability text (Spanish, optional)<input value={profile.availability_text_es ?? ''} onChange={(event) => setProfile({ ...profile, availability_text_es: event.target.value })} placeholder="Disponible para trabajar" /></label>
                 <label className={styles.checkboxLabel}>
                   <input type="checkbox" checked={profile.is_available} onChange={(event) => setProfile({ ...profile, is_available: event.target.checked })} />
                   Currently available for work
@@ -430,6 +452,8 @@ export default function AdminPanel({
                       </label>
                     </div>
                     <label>Highlights<textarea name="highlights" rows={5} defaultValue={item.highlights.join('\n')} required /></label>
+                    <label>Role (Spanish, optional)<input name="role_es" defaultValue={item.role_es ?? ''} placeholder="Empty: the English role is shown" /></label>
+                    <label>Highlights (Spanish, optional)<textarea name="highlights_es" rows={5} defaultValue={(item.highlights_es ?? []).join('\n')} placeholder="Un logro por línea" /></label>
                     <button className="btn btn-primary" type="submit">Save experience</button>
                   </form>
                 )}
@@ -449,6 +473,8 @@ export default function AdminPanel({
                 </label>
               </div>
               <label>Highlights<textarea name="highlights" rows={5} placeholder="One achievement per line" required /></label>
+              <label>Role (Spanish, optional)<input name="role_es" placeholder="Empty: the English role is shown" /></label>
+              <label>Highlights (Spanish, optional)<textarea name="highlights_es" rows={5} placeholder="Un logro por línea" /></label>
               <button className="btn btn-secondary" type="submit">Add experience</button>
             </form>
           </div>
